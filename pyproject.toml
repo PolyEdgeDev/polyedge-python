@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "polyedge"
-version = "1.0.0"
+version = "1.1.0"
 description = "Official Python SDK for PolyEdge ultra-low latency Polymarket mempool trade streaming and real-time on-chain analytics API."
 readme = "README.md"
 license = "MIT"

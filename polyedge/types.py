@@ -10,6 +10,7 @@ class ActiveSessionInfo:
     """Data model for ActiveSessionInfo"""
     api_key: Optional[str] = None
     client_ip: Optional[str] = None
+    conn_id: Optional[str] = None
     connected_at: Optional[str] = None
     duration_seconds: Optional[int] = None
     pushed_tx_count: Optional[int] = None
@@ -41,6 +42,9 @@ class DepositItem:
     first_trade_at: Optional[str] = None
     last_deposit_at: Optional[str] = None
     last_trade_at: Optional[str] = None
+    pusd_balance: Optional[int] = None
+    pusd_trade_balance: Optional[int] = None
+    recent_deposits: Optional[List[RecentDeposit]] = None
     total_deposit: Optional[str] = None
 
 @dataclass
@@ -225,6 +229,14 @@ class QuoteSubscriptionResponse:
     tier: Optional[str] = None
 
 @dataclass
+class RecentDeposit:
+    """Data model for RecentDeposit"""
+    amount: Optional[int] = None
+    from_: Optional[str] = None  # JSON key: 'from'
+    time: Optional[str] = None
+    tx_hash: Optional[str] = None
+
+@dataclass
 class SubscribeRequest:
     """Data model for SubscribeRequest"""
     billing_cycle: Optional[str] = None
@@ -354,6 +366,13 @@ class UserCreateStreamRequest:
     tags: Optional[List[str]] = None
 
 @dataclass
+class UserDisconnectSessionResponse:
+    """Data model for UserDisconnectSessionResponse"""
+    conn_id: Optional[str] = None
+    message: Optional[str] = None
+    status: Optional[str] = None
+
+@dataclass
 class UserKeysResponse:
     """Data model for UserKeysResponse"""
     data: Optional[List[UserAPIKey]] = None
@@ -479,19 +498,6 @@ class UserUpdateStreamMetadataRequest:
     name: Optional[str] = None
 
 @dataclass
-class UserWithdrawRequest:
-    """Data model for UserWithdrawRequest"""
-    network: str
-    to_address: str
-    token: str
-
-@dataclass
-class UserWithdrawResponse:
-    """Data model for UserWithdrawResponse"""
-    user: Optional[UserProfile] = None
-    withdrawal: Optional[Withdrawal] = None
-
-@dataclass
 class ValidatePromoCodeRequest:
     """Data model for ValidatePromoCodeRequest"""
     billing_cycle: Optional[str] = None
@@ -508,21 +514,3 @@ class ValidatePromoCodeResponse:
     original_price: Optional[int] = None
     prorated_credit: Optional[int] = None
     valid: Optional[bool] = None
-
-@dataclass
-class Withdrawal:
-    """Data model for Withdrawal"""
-    amount: Optional[int] = None
-    created_at: Optional[str] = None
-    id: Optional[int] = None
-    last_deposit_at: Optional[str] = None
-    network: Optional[str] = None
-    reject_reason: Optional[str] = None
-    reviewed_at: Optional[str] = None
-    status: Optional[str] = None
-    to_address: Optional[str] = None
-    token: Optional[str] = None
-    tx_hash: Optional[str] = None
-    updated_at: Optional[str] = None
-    user_email: Optional[str] = None
-    user_id: Optional[int] = None

@@ -125,6 +125,7 @@ print(f"Total API calls today: {telemetry.get('total_requests')}")
 | `update_subscription(id, req)` | `PUT /streams/{id}/subscription` | Hot-reload market filters (addresses, tags, series) on active stream |
 | `delete(id)` | `DELETE /streams/{id}` | Delete stream by ID |
 | `get_active_sessions()` | `GET /sessions` | List all active live SSE connections across streams |
+| `disconnect_session(conn_id)` | `DELETE /sessions/{id}` | Disconnect one of your active SSE connections by `conn_id` |
 | `get_session_history(limit, offset)` | `GET /sessions/history` | Query historical SSE connection logs and durations |
 
 ### 2. Analytics Service (`client.analytics`)
@@ -150,7 +151,6 @@ print(f"Total API calls today: {telemetry.get('total_requests')}")
 | `delete_key(key)` | `DELETE /v2/user/keys/{key}` | Revoke and delete an API key |
 | `get_ledger(limit, offset)` | `GET /v2/user/ledger` | Balance ledger transaction records |
 | `get_telemetry()` | `GET /v2/user/telemetry` | Daily request count and per-endpoint usage telemetry |
-| `withdraw(req)` | `POST /v2/user/withdraw` | Request balance withdrawal |
 
 ### 4. Subscription Service (`client.subscription`)
 

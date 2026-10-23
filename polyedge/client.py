@@ -67,6 +67,13 @@ class StreamsService:
         """
         return self._client._request(self._client.stream_base_url, 'GET', f"/sessions", json_body=None, params=None)
 
+    def disconnect_session(self, id: str) -> Dict[str, Any]:
+        """Disconnect User Stream Connection
+        Terminates an active SSE stream connection owned by this account, identified by its conn_id from getActiveSessions.
+        :param id: Connection ID (conn_...)
+        """
+        return self._client._request(self._client.stream_base_url, 'DELETE', f"/sessions/{id}", json_body=None, params=None)
+
     def get_session_history(self, limit: Optional[int] = None, offset: Optional[int] = None) -> Dict[str, Any]:
         """List User Stream Session History
         Returns historical SSE connection logs including duration and pushed transactions count.
@@ -206,13 +213,6 @@ class AccountService:
         Provides live usage statistics, quota limits, and remaining streaming bandwidth.
         """
         return self._client._request(self._client.api_base_url, 'GET', f"/v2/user/telemetry", json_body=None, params=None)
-
-    def withdraw(self, req: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        """Request Balance Withdrawal
-        Submits a request to withdraw unspent USDC balance to a designated Polygon address.
-        :param req: Request payload dictionary
-        """
-        return self._client._request(self._client.api_base_url, 'POST', f"/v2/user/withdraw", json_body=req, params=None)
 
 class SubscriptionService:
     """Service client for Subscription operations."""
