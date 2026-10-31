@@ -127,6 +127,7 @@ class Market:
     start_date: Optional[str] = None
     tags_slug: Optional[List[str]] = None
     token_ids: Optional[Tuple[str, str]] = None
+    version: Optional[str] = None
 
 @dataclass
 class MarketDetailResponse:
@@ -166,6 +167,7 @@ class MarketMetadata:
     id: Optional[int] = None
     neg_risk: Optional[bool] = None
     outcomes: Optional[Tuple[str, str]] = None
+    position_ids: Optional[List[str]] = None
     question: Optional[str] = None
     resolution_source: Optional[str] = None
     resolved_at: Optional[str] = None
@@ -176,6 +178,7 @@ class MarketMetadata:
     start_date: Optional[str] = None
     tags_slug: Optional[List[str]] = None
     token_ids: Optional[Tuple[str, str]] = None
+    version: Optional[str] = None
 
 @dataclass
 class MarketSettlementDetail:
