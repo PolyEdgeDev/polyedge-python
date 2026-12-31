@@ -1,6 +1,10 @@
 import asyncio
 import json
 import unittest
+from contextlib import asynccontextmanager
+from unittest import mock
+
+import httpx
 from polyedge import PolyEdgeStream, PolyEdgeFatalStreamError
 
 class TestPolyEdgeStream(unittest.IsolatedAsyncioTestCase):
@@ -183,6 +187,70 @@ class TestPolyEdgeStream(unittest.IsolatedAsyncioTestCase):
         finally:
             server.close()
             await server.wait_closed()
+
+class TestStreamStoppedByCaller(unittest.IsolatedAsyncioTestCase):
+    """Leaving the loop or cancelling the task ends the stream, even when closing the connection fails
+    (httpx before 0.25 can raise RuntimeError then): it is not a disconnect to recover from."""
+
+    async def asyncSetUp(self):
+        self.connections = 0
+
+        async def handle(reader, writer):
+            self.connections += 1
+            while await reader.readline() not in (b"\r\n", b""):
+                pass
+            writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\r\n")
+            writer.write(b"id: 1\nevent: tx\ndata: {\"tx_hash\": \"0x1\"}\n\n")
+            await writer.drain()
+            await reader.read()
+            writer.close()
+
+        self.server = await asyncio.start_server(handle, "127.0.0.1", 0)
+        port = self.server.sockets[0].getsockname()[1]
+        self.stream = PolyEdgeStream("s", "key", f"http://127.0.0.1:{port}", initial_backoff=0.01)
+
+        real_stream = httpx.AsyncClient.stream
+
+        @asynccontextmanager
+        async def stream_failing_to_close(client, *args, **kwargs):
+            async with real_stream(client, *args, **kwargs) as response:
+                try:
+                    yield response
+                except BaseException:
+                    raise RuntimeError("coroutine ignored GeneratorExit")
+
+        patcher = mock.patch.object(httpx.AsyncClient, "stream", stream_failing_to_close)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    async def asyncTearDown(self):
+        self.server.close()
+
+    async def test_leaving_the_loop(self):
+        events = self.stream.subscribe()
+        async for tx in events:
+            break
+        await asyncio.wait_for(events.aclose(), 2)
+        await asyncio.sleep(0.1)
+        self.assertEqual((tx["tx_hash"], self.connections), ("0x1", 1))
+
+    async def test_cancelling_the_task(self):
+        received = asyncio.Event()
+
+        async def consume():
+            async for _ in self.stream.subscribe():
+                received.set()
+
+        task = asyncio.create_task(consume())
+        await asyncio.wait_for(received.wait(), 2)
+        await asyncio.sleep(0.05)
+        task.cancel()
+        done, _ = await asyncio.wait({task}, timeout=1)
+        self.stream.close()  # ends the task if it did not stop, so that the test fails instead of hanging
+        self.assertTrue(done, "the task went on after its cancellation")
+        self.assertTrue(task.cancelled())
+        self.assertEqual(self.connections, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

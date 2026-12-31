@@ -79,55 +79,61 @@ class PolyEdgeStream:
 
             url = f"{self.stream_base_url}/streams/{self.stream_id}"
 
+            # Set when the caller leaves the loop or cancels its task while the connection is open.
+            stopped: Optional[BaseException] = None
             try:
                 async with httpx.AsyncClient(timeout=timeout_config, trust_env=False) as client:
                     async with client.stream("GET", url, headers=req_headers, params=params) as response:
-                        # Fail-fast on fatal non-retryable HTTP errors
-                        if response.status_code in (400, 401, 403, 404):
-                            body = await response.aread()
-                            raise PolyEdgeFatalStreamError(
-                                f"Fatal HTTP {response.status_code} on stream {self.stream_id}: {body.decode('utf-8', errors='replace')}"
-                            )
+                        try:
+                            # Fail-fast on fatal non-retryable HTTP errors
+                            if response.status_code in (400, 401, 403, 404):
+                                body = await response.aread()
+                                raise PolyEdgeFatalStreamError(
+                                    f"Fatal HTTP {response.status_code} on stream {self.stream_id}: {body.decode('utf-8', errors='replace')}"
+                                )
 
-                        response.raise_for_status()
+                            response.raise_for_status()
 
-                        # Reset backoff on successful connection
-                        backoff = self.initial_backoff
+                            # Reset backoff on successful connection
+                            backoff = self.initial_backoff
 
-                        cur_id: Optional[str] = None
-                        cur_event = "message"
-                        cur_data: list[str] = []
+                            cur_id: Optional[str] = None
+                            cur_event = "message"
+                            cur_data: list[str] = []
 
-                        async for raw_line in response.aiter_lines():
-                            if self._is_closed:
-                                return
+                            async for raw_line in response.aiter_lines():
+                                if self._is_closed:
+                                    return
 
-                            line = raw_line.strip()
-                            if not line:
-                                # End of an SSE event block
-                                if cur_id:
-                                    self.last_event_id = cur_id
+                                line = raw_line.strip()
+                                if not line:
+                                    # End of an SSE event block
+                                    if cur_id:
+                                        self.last_event_id = cur_id
 
-                                if cur_event == "tx" and cur_data:
-                                    payload = json.loads("\n".join(cur_data))
-                                    yield payload
+                                    if cur_event == "tx" and cur_data:
+                                        payload = json.loads("\n".join(cur_data))
+                                        yield payload
 
-                                cur_id = None
-                                cur_event = "message"
-                                cur_data = []
-                                continue
+                                    cur_id = None
+                                    cur_event = "message"
+                                    cur_data = []
+                                    continue
 
-                            # Server heartbeat comment: resets httpx socket read timer
-                            if line.startswith(":"):
-                                if self._on_heartbeat:
-                                    self._on_heartbeat()
-                                continue
-                            elif line.startswith("id:"):
-                                cur_id = line[3:].strip()
-                            elif line.startswith("event:"):
-                                cur_event = line[6:].strip()
-                            elif line.startswith("data:"):
-                                cur_data.append(raw_line[raw_line.find("data:") + 5:].lstrip())
+                                # Server heartbeat comment: resets httpx socket read timer
+                                if line.startswith(":"):
+                                    if self._on_heartbeat:
+                                        self._on_heartbeat()
+                                    continue
+                                elif line.startswith("id:"):
+                                    cur_id = line[3:].strip()
+                                elif line.startswith("event:"):
+                                    cur_event = line[6:].strip()
+                                elif line.startswith("data:"):
+                                    cur_data.append(raw_line[raw_line.find("data:") + 5:].lstrip())
+                        except (GeneratorExit, asyncio.CancelledError) as e:
+                            stopped = e
+                            raise
 
             except PolyEdgeFatalStreamError:
                 # Do not retry fatal errors
@@ -135,6 +141,11 @@ class PolyEdgeStream:
             except (httpx.ReadTimeout, httpx.NetworkError, httpx.HTTPStatusError, Exception):
                 if self._is_closed:
                     return
+                if stopped is not None:
+                    # Closing the connection failed (httpx before 0.25 can raise RuntimeError here, e.g.
+                    # when the program ends right after leaving the loop). The caller is gone all the same: end
+                    # the stream instead of reconnecting.
+                    raise stopped
 
                 # Calculate exponential backoff with random jitter
                 jitter = backoff * (0.8 + random.random() * 0.4)
