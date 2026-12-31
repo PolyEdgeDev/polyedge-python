@@ -107,8 +107,10 @@ class LiveTransaction:
     """Data model for LiveTransaction"""
     makers: Optional[List[LiveOrder]] = None
     market: Optional[Market] = None
+    match_index: Optional[int] = None
     taker: Optional[LiveOrder] = None
     timestamp: Optional[str] = None
+    trade_id: Optional[str] = None
     tx_hash: Optional[str] = None
 
 @dataclass

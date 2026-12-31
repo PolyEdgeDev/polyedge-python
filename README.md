@@ -111,7 +111,13 @@ print(f"Total API calls today: {telemetry.get('total_requests')}")
 
 ---
 
-## Complete API Service Reference (28 Methods)
+## Complete API Service Reference (27 Methods)
+
+Every query parameter is optional. Those after `*` are passed by keyword:
+
+```python
+leaderboard = client.analytics.get_leaderboard(limit=20, time_frame="7D", tag="crypto", min_win_rate=55)
+```
 
 ### 1. Streams Service (`client.streams`)
 
@@ -120,25 +126,24 @@ print(f"Total API calls today: {telemetry.get('total_requests')}")
 | `connect(stream_id, heartbeat_timeout)` | `GET /streams/{id}` (SSE) | Connect to ultra-low-latency real-time SSE mempool trade stream |
 | `list()` | `GET /streams` | List all configured data streams |
 | `create(req)` | `POST /streams` | Provision a new targeted filter stream (tags, addresses, series) |
-| `get(id)` | `GET /streams/{id}` | Get stream metadata and configuration by ID |
 | `update_metadata(id, req)` | `PUT /streams/{id}/meta` | Update stream name and description |
 | `update_subscription(id, req)` | `PUT /streams/{id}/subscription` | Hot-reload market filters (addresses, tags, series) on active stream |
 | `delete(id)` | `DELETE /streams/{id}` | Delete stream by ID |
-| `get_active_sessions()` | `GET /sessions` | List all active live SSE connections across streams |
+| `get_active_sessions(*, stream_id)` | `GET /sessions` | List all active live SSE connections across streams |
 | `disconnect_session(conn_id)` | `DELETE /sessions/{id}` | Disconnect one of your active SSE connections by `conn_id` |
-| `get_session_history(limit, offset)` | `GET /sessions/history` | Query historical SSE connection logs and durations |
+| `get_session_history(*, stream_id)` | `GET /sessions/history` | Query historical SSE connection logs and durations |
 
 ### 2. Analytics Service (`client.analytics`)
 
 | Method | HTTP | Description |
 | :--- | :--- | :--- |
-| `get_leaderboard(limit, offset)` | `GET /v2/analytics/leaderboard` | Top profitable traders ranked by realized PnL, volume, and ROI |
-| `get_trader(address)` | `GET /v2/traders/{address}` | Comprehensive trader intelligence profile, taker tier, and top tags |
-| `get_trader_hourly_stats(address)` | `GET /v2/traders/{address}/hourly_stats` | 24-hour hourly trading PnL and volume breakdown |
-| `get_trader_markets(address, limit, offset)` | `GET /v2/traders/{address}/markets` | Historical market positions and settled outcomes by trader |
-| `get_trader_market_orders(addr, id, limit, offset)` | `GET /v2/traders/{address}/markets/{id}/orders` | Order fill details for a specific trader in a specific market |
-| `get_market(id)` | `GET /v2/markets/{id}` | Prediction market detail, top 20 earners, and volume attribution |
-| `get_deposits(limit, offset)` | `GET /v2/analytics/deposits` | 60-day aggregated trader deposit summaries (>= 100 pUSD) |
+| `get_leaderboard(limit, offset, *, ...)` | `GET /v2/analytics/leaderboard` | Top profitable traders ranked by realized PnL, volume, and ROI |
+| `get_trader(address, *, tag, series)` | `GET /v2/traders/{address}` | Comprehensive trader intelligence profile, taker tier, and top tags |
+| `get_trader_hourly_stats(address, *, tag, series)` | `GET /v2/traders/{address}/hourly_stats` | 24-hour hourly trading PnL and volume breakdown |
+| `get_trader_markets(address, limit, offset, *, ...)` | `GET /v2/traders/{address}/markets` | Historical market positions and settled outcomes by trader |
+| `get_trader_market_orders(address, id)` | `GET /v2/traders/{address}/markets/{id}/orders` | Order fill details for a specific trader in a specific market |
+| `get_market(id, *, include_orders)` | `GET /v2/markets/{id}` | Prediction market detail, top 20 earners, and volume attribution |
+| `get_deposits(limit, offset, *, ...)` | `GET /v2/analytics/deposits` | 60-day aggregated trader deposit summaries (>= 100 pUSD) |
 
 ### 3. Account Service (`client.account`)
 
@@ -149,8 +154,8 @@ print(f"Total API calls today: {telemetry.get('total_requests')}")
 | `create_key(req)` | `POST /v2/user/keys` | Generate a new API key with custom name |
 | `update_key(key, req)` | `PATCH /v2/user/keys/{key}` | Enable, disable, or rename an API key |
 | `delete_key(key)` | `DELETE /v2/user/keys/{key}` | Revoke and delete an API key |
-| `get_ledger(limit, offset)` | `GET /v2/user/ledger` | Balance ledger transaction records |
-| `get_telemetry()` | `GET /v2/user/telemetry` | Daily request count and per-endpoint usage telemetry |
+| `get_ledger()` | `GET /v2/user/ledger` | Balance ledger transaction records |
+| `get_telemetry(*, date)` | `GET /v2/user/telemetry` | Daily request count and per-endpoint usage telemetry |
 
 ### 4. Subscription Service (`client.subscription`)
 
